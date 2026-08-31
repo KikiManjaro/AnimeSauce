@@ -6,18 +6,18 @@ import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:http/http.dart';
 
 class Saucenao {
-  var api_key = "";
-  var EnableRename = false;
-  var minsim = '80!';
+  final String apiKey;
+  final bool enableRename = false;
+  final String minsim = '80!';
 
-  var url;
+  late final String url;
 
-  Saucenao() {
+  Saucenao({this.apiKey = ""}) {
     url = 'https://saucenao.com/search.php?output_type=2&numres=1&minsim=' +
         minsim +
         '&dbmask=999' +
         '&api_key=' +
-        api_key;
+        apiKey;
   }
 
   Future<Response> sendRequest(File img) async {
@@ -29,7 +29,7 @@ class Saucenao {
     return await Response.fromStream(streamedResponse);
   }
 
-   Future<Map> search(File img) async {
+   Future<Map<String, dynamic>?> search(File img) async {
     Response response = await sendRequest(img);
     if (response.statusCode < 400) {
       return jsonDecode(response.body);
