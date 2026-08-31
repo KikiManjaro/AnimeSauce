@@ -9,19 +9,15 @@ import 'package:progress_indicator_button/progress_button.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 
-Map jsonRes;
-
 class ResultPage extends StatefulWidget {
-  File img;
+  final File img;
+  final Map jsonRes;
 
-  ResultPage(Map json, File img) {
-    jsonRes = json["result"][0];
-    this.img = img;
-  }
+  ResultPage(Map json, this.img) : jsonRes = json["result"][0];
 
   @override
   State<StatefulWidget> createState() {
-    return _ResultPage(img);
+    return _ResultPage(img, jsonRes);
   }
 }
 
@@ -29,14 +25,13 @@ class _ResultPage extends State<ResultPage> {
   VideoPlayerController _controller;
   Future<void> _initializeVideoPlayerFuture;
   File img;
+  Map jsonRes;
 
   bool searching = false;
 
   AnimationController searchController;
 
-  _ResultPage(File img) {
-    this.img = img;
-  }
+  _ResultPage(this.img, this.jsonRes);
 
   @override
   Widget build(BuildContext context) {

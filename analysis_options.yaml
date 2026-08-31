@@ -1,0 +1,22 @@
+# Lints for AnimeSauce
+include: package:lints/recommended.yaml
+
+linter:
+  rules:
+    - avoid_empty_else
+    - avoid_print
+    - avoid_types_as_parameter_names
+    - cancel_subscriptions
+    - close_sinks
+    - literal_only_boolean_expressions
+    - no_duplicate_case_values
+    - prefer_void_to_null
+    - test_types_in_equals
+    - throw_in_finally
+    - unnecessary_statements
+    - use_key_in_widget_constructors
+    - valid_regexps
+
+analyzer:
+  errors:
+    invalid_annotation_target: ignore
