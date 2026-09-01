@@ -30,6 +30,11 @@
 .pub-cache/
 .pub/
 /build/
+# Coverage and generated files
+coverage/
+lcov.info
+*.freezed.dart
+*.g.dart
 
 # Web related
 lib/generated_plugin_registrant.dart
@@ -40,9 +45,14 @@ app.*.symbols
 # Obfuscation related
 app.*.map.json
 
+# Secrets / local config
+.env
+secrets
+
+# OS
+Thumbs.db
+
 # Exceptions to above rules.
 !/packages/flutter_tools/test/data/dart_dependencies_test/**/.packages
 /android/app/google-services.json
 /ios/Runner/Info.plist
-
-secrets
