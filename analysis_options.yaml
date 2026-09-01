@@ -1,0 +1,15 @@
+include: package:lints/recommended.yaml
+
+analyzer:
+  exclude:
+    - build/**
+  errors:
+    invalid_annotation_target: ignore
+
+linter:
+  rules:
+    avoid_print: true
+    use_key_in_widget_constructors: true
+    cancel_subscriptions: true
+    close_sinks: true
+    avoid_empty_else: true
