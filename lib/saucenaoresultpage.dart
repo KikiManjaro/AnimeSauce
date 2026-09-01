@@ -1,16 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:url_launcher/url_launcher.dart';
 
-Map jsonRes;
-String thumbURL;
-String similarity;
-
 class SaucenaoResultPage extends StatefulWidget {
-  SaucenaoResultPage(Map json) {
-    jsonRes = json["results"][0]["data"];
-    thumbURL = json["results"][0]["header"]["thumbnail"];
-    similarity = json["results"][0]["header"]["similarity"];
-  }
+  final Map<String, dynamic> data;
+  final String thumbURL;
+  final String similarity;
+
+  SaucenaoResultPage(Map<String, dynamic> json)
+      : data = json["results"][0]["data"] as Map<String, dynamic>,
+        thumbURL = json["results"][0]["header"]["thumbnail"] as String,
+        similarity = json["results"][0]["header"]["similarity"] as String;
 
   @override
   State<StatefulWidget> createState() {
@@ -45,6 +44,10 @@ class _SaucenaoResultPage extends State<SaucenaoResultPage> {
   }
 
   List<Widget> getMainList() {
+    final data = widget.data;
+    final thumbURL = widget.thumbURL;
+    final similarity = widget.similarity;
+
     List<Widget> widgetList = [];
     widgetList.add(
       Center(
@@ -68,22 +71,24 @@ class _SaucenaoResultPage extends State<SaucenaoResultPage> {
             style: TextStyle(color: Color(0xffeeeeee))),
       ),
     );
-    for (var key in jsonRes.keys) {
-      if (key != null && jsonRes[key] != null) {
+    for (var key in data.keys) {
+      if (key != null && data[key] != null) {
         if (key == "ext_urls") {
-          for (String url in jsonRes[key]) {
+          for (String url in data[key]) {
             widgetList.add(
               Center(
-                child: FlatButton(
+                child: TextButton(
                   onPressed: () {
                     return launchUrl(url);
                   },
+                  style: TextButton.styleFrom(
+                    backgroundColor: Color(0xff222831),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18.0),
+                        side: BorderSide(color: Color(0xff222831))),
+                    minimumSize: Size(0, 40),
+                  ),
                   child: Text(url, style: TextStyle(color: Color(0xffeeeeee))),
-                  color: Color(0xff222831),
-                  height: 40,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18.0),
-                      side: BorderSide(color: Color(0xff222831))),
                 ),
               ),
             );
@@ -91,7 +96,7 @@ class _SaucenaoResultPage extends State<SaucenaoResultPage> {
         } else {
           widgetList.add(
             Center(
-              child: Text(key + " : " + jsonRes[key].toString(),
+              child: Text(key + " : " + data[key].toString(),
                   style: TextStyle(color: Color(0xffeeeeee))),
             ),
           );
