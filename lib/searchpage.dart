@@ -29,14 +29,14 @@ class SearchPage extends StatefulWidget {
 }
 
 class _SearchPageState extends State<SearchPage> {
-  InterstitialAd interstitial;
+  InterstitialAd? interstitial;
 
   GlobalKey<SliderMenuContainerState> _key =
       new GlobalKey<SliderMenuContainerState>();
   Image placeholder = Image.asset('assets/placeholder.jpg');
   IO.File _image;
   final picker = ImagePicker();
-  AnimationController searchController;
+  AnimationController? searchController;
   var textEditingController = TextEditingController();
   IO.Directory systemTempDir = IO.Directory.systemTemp;
   Icon linkIcon = Icon(Icons.search, color: Color(0xff00adb5), size: 40);
@@ -45,8 +45,21 @@ class _SearchPageState extends State<SearchPage> {
   _SearchPageState(IO.File image) : _image = image;
 
   @override
-  Widget build(BuildContext context) {
+  void initState() {
+    super.initState();
     initAds();
+  }
+
+  @override
+  void dispose() {
+    interstitial?.dispose();
+    textEditingController.dispose();
+    searchController?.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
     return GestureDetector(
       onTap: () {
         FocusScopeNode currentFocus = FocusScope.of(context);
@@ -132,17 +145,14 @@ class _SearchPageState extends State<SearchPage> {
                         )
                       ],
                     ),
-                    FlatButton(
+                    TextButton(
+                      style: TextButton.styleFrom(backgroundColor: Color(0xff222831), shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18.0), side: BorderSide(color: Color(0xff222831)))),
                       child: Text("Import picture",
                           style: TextStyle(
                               color: Color(0xffeeeeee),
                               fontSize: 16,
                               fontWeight: FontWeight.w500)),
                       onPressed: importPicture,
-                      color: Color(0xff222831),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18.0),
-                          side: BorderSide(color: Color(0xff222831))),
                     ),
                     Container(
                       padding: EdgeInsets.symmetric(horizontal: 50),
@@ -184,7 +194,7 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   Future takePicture() async {
-    final pickedFile = await picker.getImage(source: ImageSource.camera);
+    final pickedFile = await picker.pickImage(source: ImageSource.camera);
     setState(() {
       if (pickedFile != null) {
         _image = IO.File(pickedFile.path);
@@ -193,7 +203,7 @@ class _SearchPageState extends State<SearchPage> {
   }
 
   Future importPicture() async {
-    final pickedFile = await picker.getImage(source: ImageSource.gallery);
+    final pickedFile = await picker.pickImage(source: ImageSource.gallery);
     setState(() {
       if (pickedFile != null) {
         _image = IO.File(pickedFile.path);
@@ -206,7 +216,7 @@ class _SearchPageState extends State<SearchPage> {
     if (response.statusCode < 400) {
       print(jsonDecode(response.body));
       setState(() {
-        searchController.reverse();
+        searchController?.reverse();
       });
       String b64img = await imgToB64img(_image);
       DBProvider.db.insertAnime(Anime(
@@ -223,7 +233,7 @@ class _SearchPageState extends State<SearchPage> {
       return true;
     } else {
       setState(() {
-        searchController.reverse();
+        searchController?.reverse();
       });
       setState(() {});
       Navigator.push(
@@ -308,12 +318,11 @@ class _SearchPageState extends State<SearchPage> {
         print("InterstitialAd event is $event");
       },
     );
-    interstitial..load();
+    interstitial?..load();
   }
 
   void showAds() {
-    interstitial
-      ..show(
+    interstitial?..show(
         anchorType: AnchorType.bottom,
         anchorOffset: 0.0,
         horizontalCenterOffset: 0.0,
