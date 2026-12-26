@@ -14,8 +14,8 @@ class Credit extends StatefulWidget {
 
 class _Credit extends State<Credit> {
   int easterCount = 0;
-  GlobalKey<SliderMenuContainerState> _key =
-      new GlobalKey<SliderMenuContainerState>();
+  final GlobalKey<SliderMenuContainerState> _key =
+      GlobalKey<SliderMenuContainerState>();
 
   @override
   Widget build(BuildContext context) {
@@ -27,7 +27,7 @@ class _Credit extends State<Credit> {
         appBarPadding: const EdgeInsets.only(top: 40),
         appBarHeight: 100,
         drawerIconColor: Color(0xffeeeeee),
-        drawerIconSize: 36,p
+        drawerIconSize: 36,
         isShadow: true,
         shadowColor: Color(0xff222831),
         title: Text(

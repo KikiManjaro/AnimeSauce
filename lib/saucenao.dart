@@ -1,24 +1,19 @@
-import 'dart:async';
 import 'dart:convert';
 import 'dart:io';
 
-import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:http/http.dart';
 
 class Saucenao {
-  var api_key = "";
-  var EnableRename = false;
-  var minsim = '80!';
+  final String apiKey;
+  final bool enableRename = false;
+  final String minsim = '80!';
 
-  var url;
+  final String url;
 
-  Saucenao() {
-    url = 'https://saucenao.com/search.php?output_type=2&numres=1&minsim=' +
-        minsim +
-        '&dbmask=999' +
-        '&api_key=' +
-        api_key;
-  }
+  Saucenao({this.apiKey = ""})
+      : url = 'https://saucenao.com/search.php?output_type=2&numres=1&minsim='
+            '80!&dbmask=999&api_key=' +
+            apiKey;
 
   Future<Response> sendRequest(File img) async {
     var request = MultipartRequest('POST', Uri.parse(url));
@@ -29,10 +24,10 @@ class Saucenao {
     return await Response.fromStream(streamedResponse);
   }
 
-   Future<Map> search(File img) async {
+  Future<Map<String, dynamic>> search(File img) async {
     Response response = await sendRequest(img);
     if (response.statusCode < 400) {
-      return jsonDecode(response.body);
+      return jsonDecode(response.body) as Map<String, dynamic>;
     } else {
       return null;
     }
@@ -41,17 +36,5 @@ class Saucenao {
   Future<String> imgToB64img(File img) async {
     List<int> imageBytes = img.readAsBytesSync();
     return base64Encode(imageBytes);
-  }
-
-  Future<String> compressFileTob64(File file) async {
-    List<int> result = await FlutterImageCompress.compressWithFile(
-      file.absolute.path,
-      minWidth: 1280,
-      minHeight: 720,
-      quality: 90,
-    );
-    print(file.lengthSync());
-    print(result.length);
-    return base64Encode(result);
   }
 }

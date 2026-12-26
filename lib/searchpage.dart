@@ -1,6 +1,5 @@
-import 'dart:async';
 import 'dart:convert';
-import 'dart:io' as IO;
+import 'dart:io' as io;
 
 import 'package:anime_sauce/database.dart';
 import 'package:anime_sauce/errorpage.dart';
@@ -8,7 +7,6 @@ import 'package:anime_sauce/menudrawer.dart';
 import 'package:anime_sauce/resultpage.dart';
 import 'package:firebase_admob/firebase_admob.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_image_compress/flutter_image_compress.dart';
 import 'package:flutter_slider_drawer/flutter_slider_drawer.dart';
 import 'package:http/http.dart';
 import 'package:image_picker/image_picker.dart';
@@ -18,11 +16,9 @@ import 'package:validators/validators.dart';
 import 'anime.dart';
 
 class SearchPage extends StatefulWidget {
-  IO.File image;
+  final io.File image;
 
-  SearchPage({Key key, IO.File image})
-      : image = image,
-        super(key: key);
+  SearchPage({Key key, this.image}) : super(key: key);
 
   @override
   _SearchPageState createState() => _SearchPageState(image);
@@ -31,22 +27,34 @@ class SearchPage extends StatefulWidget {
 class _SearchPageState extends State<SearchPage> {
   InterstitialAd interstitial;
 
-  GlobalKey<SliderMenuContainerState> _key =
-      new GlobalKey<SliderMenuContainerState>();
-  Image placeholder = Image.asset('assets/placeholder.jpg');
-  IO.File _image;
+  final GlobalKey<SliderMenuContainerState> _key =
+      GlobalKey<SliderMenuContainerState>();
+  io.File _image;
   final picker = ImagePicker();
   AnimationController searchController;
-  var textEditingController = TextEditingController();
-  IO.Directory systemTempDir = IO.Directory.systemTemp;
+  final textEditingController = TextEditingController();
+  io.Directory systemTempDir = io.Directory.systemTemp;
   Icon linkIcon = Icon(Icons.search, color: Color(0xff00adb5), size: 40);
   var searching = false;
 
-  _SearchPageState(IO.File image) : _image = image;
+  _SearchPageState(io.File image) : _image = image;
+
+  @override
+  void initState() {
+    super.initState();
+    initAds();
+  }
+
+  @override
+  void dispose() {
+    interstitial?.dispose();
+    searchController?.dispose();
+    textEditingController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
-    initAds();
     return GestureDetector(
       onTap: () {
         FocusScopeNode currentFocus = FocusScope.of(context);
@@ -132,17 +140,19 @@ class _SearchPageState extends State<SearchPage> {
                         )
                       ],
                     ),
-                    FlatButton(
+                    TextButton(
+                      onPressed: importPicture,
+                      style: TextButton.styleFrom(
+                        backgroundColor: Color(0xff222831),
+                        shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18.0),
+                            side: BorderSide(color: Color(0xff222831))),
+                      ),
                       child: Text("Import picture",
                           style: TextStyle(
                               color: Color(0xffeeeeee),
                               fontSize: 16,
                               fontWeight: FontWeight.w500)),
-                      onPressed: importPicture,
-                      color: Color(0xff222831),
-                      shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(18.0),
-                          side: BorderSide(color: Color(0xff222831))),
                     ),
                     Container(
                       padding: EdgeInsets.symmetric(horizontal: 50),
@@ -183,20 +193,11 @@ class _SearchPageState extends State<SearchPage> {
     }
   }
 
-  Future takePicture() async {
-    final pickedFile = await picker.getImage(source: ImageSource.camera);
-    setState(() {
-      if (pickedFile != null) {
-        _image = IO.File(pickedFile.path);
-      }
-    });
-  }
-
   Future importPicture() async {
     final pickedFile = await picker.getImage(source: ImageSource.gallery);
     setState(() {
       if (pickedFile != null) {
-        _image = IO.File(pickedFile.path);
+        _image = io.File(pickedFile.path);
       }
     });
   }
@@ -204,9 +205,8 @@ class _SearchPageState extends State<SearchPage> {
   Future<bool> search() async {
     Response response = await sendRequest();
     if (response.statusCode < 400) {
-      print(jsonDecode(response.body));
       setState(() {
-        searchController.reverse();
+        searchController?.reverse();
       });
       String b64img = await imgToB64img(_image);
       DBProvider.db.insertAnime(Anime(
@@ -215,7 +215,7 @@ class _SearchPageState extends State<SearchPage> {
               .toString()));
       showAds();
       Navigator.push(
-          this.context,
+          context,
           MaterialPageRoute(
               builder: (context) =>
                   ResultPage(jsonDecode(response.body), _image)));
@@ -223,11 +223,11 @@ class _SearchPageState extends State<SearchPage> {
       return true;
     } else {
       setState(() {
-        searchController.reverse();
+        searchController?.reverse();
       });
       setState(() {});
       Navigator.push(
-          this.context, MaterialPageRoute(builder: (context) => ErrorPage()));
+          context, MaterialPageRoute(builder: (context) => ErrorPage()));
       searching = false;
       return false;
     }
@@ -243,26 +243,14 @@ class _SearchPageState extends State<SearchPage> {
     return await Response.fromStream(response);
   }
 
-  Future<String> imgToB64img(IO.File img) async {
+  Future<String> imgToB64img(io.File img) async {
     List<int> imageBytes = img.readAsBytesSync();
     return base64Encode(imageBytes);
   }
 
-  Future<String> compressFileTob64(IO.File file) async {
-    List<int> result = await FlutterImageCompress.compressWithFile(
-      file.absolute.path,
-      minWidth: 1280,
-      minHeight: 720,
-      quality: 90,
-    );
-    print(file.lengthSync());
-    print(result.length);
-    return base64Encode(result);
-  }
-
   searchLinkImg(String url) async {
     if (isURL(url)) {
-      var response = await get(url);
+      var response = await getUrl(url);
       if (response != null &&
           response.bodyBytes != null &&
           response.statusCode < 400) {
@@ -271,8 +259,8 @@ class _SearchPageState extends State<SearchPage> {
             "/" +
             DateTime.now().millisecondsSinceEpoch.toString() +
             ".tmp";
-        await IO.Directory(path).create(recursive: true);
-        IO.File file2 = new IO.File(fileName);
+        await io.Directory(path).create(recursive: true);
+        io.File file2 = io.File(fileName);
         file2.writeAsBytesSync(response.bodyBytes);
         setState(() {
           linkIcon = Icon(Icons.check, color: Color(0xff00adb5), size: 40);
@@ -294,6 +282,10 @@ class _SearchPageState extends State<SearchPage> {
     }
   }
 
+  Future<Response> getUrl(String url) async {
+    return await get(url);
+  }
+
   void initAds() {
     MobileAdTargetingInfo targetingInfo = MobileAdTargetingInfo(
       keywords: <String>['anime', 'weeb', 'game'],
@@ -305,18 +297,17 @@ class _SearchPageState extends State<SearchPage> {
       adUnitId: "ca-app-pub-3940256099942544/8691691433", //debug
       targetingInfo: targetingInfo,
       listener: (MobileAdEvent event) {
-        print("InterstitialAd event is $event");
+        // Ad events are only interesting for debugging.
       },
     );
-    interstitial..load();
+    interstitial?.load();
   }
 
   void showAds() {
-    interstitial
-      ..show(
-        anchorType: AnchorType.bottom,
-        anchorOffset: 0.0,
-        horizontalCenterOffset: 0.0,
-      );
+    interstitial?.show(
+      anchorType: AnchorType.bottom,
+      anchorOffset: 0.0,
+      horizontalCenterOffset: 0.0,
+    );
   }
 }

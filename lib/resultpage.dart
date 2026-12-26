@@ -9,34 +9,31 @@ import 'package:progress_indicator_button/progress_button.dart';
 import 'package:url_launcher/url_launcher.dart';
 import 'package:video_player/video_player.dart';
 
-Map jsonRes;
-
 class ResultPage extends StatefulWidget {
-  File img;
+  final File img;
+  final Map<String, dynamic> jsonRes;
 
-  ResultPage(Map json, File img) {
-    jsonRes = json["result"][0];
-    this.img = img;
-  }
+  ResultPage(Map<String, dynamic> json, this.img, {Key key})
+      : jsonRes = json["result"][0] as Map<String, dynamic>,
+        super(key: key);
 
   @override
   State<StatefulWidget> createState() {
-    return _ResultPage(img);
+    return _ResultPage(img, jsonRes);
   }
 }
 
 class _ResultPage extends State<ResultPage> {
   VideoPlayerController _controller;
   Future<void> _initializeVideoPlayerFuture;
-  File img;
+  final File img;
+  final Map<String, dynamic> jsonRes;
 
   bool searching = false;
 
   AnimationController searchController;
 
-  _ResultPage(File img) {
-    this.img = img;
-  }
+  _ResultPage(this.img, this.jsonRes);
 
   @override
   Widget build(BuildContext context) {
@@ -58,11 +55,22 @@ class _ResultPage extends State<ResultPage> {
                 FutureBuilder(
                   future: _initializeVideoPlayerFuture,
                   builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.done) {
-                      _controller.play();
+                    if (snapshot.connectionState == ConnectionState.done &&
+                        _controller != null &&
+                        _controller.value.initialized) {
+                      // Auto-play once ready; guard against repeated calls.
+                      if (!_controller.value.isPlaying) {
+                        _controller.play();
+                      }
                       return AspectRatio(
                         aspectRatio: _controller.value.aspectRatio,
                         child: VideoPlayer(_controller),
+                      );
+                    } else if (snapshot.hasError) {
+                      return Padding(
+                        padding: EdgeInsets.all(16),
+                        child: Text("Preview unavailable",
+                            style: TextStyle(color: Color(0xffeeeeee))),
                       );
                     } else {
                       return Center(child: CircularProgressIndicator());
@@ -71,7 +79,7 @@ class _ResultPage extends State<ResultPage> {
                 ),
                 Text("Name : " + jsonRes['anilist']['title']['native'].toString(),
                     style: TextStyle(color: Color(0xffeeeeee))),
-                if (jsonRes['anilist']['title']['romaji']!= null)
+                if (jsonRes['anilist']['title']['romaji'] != null)
                   Row(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: <Widget>[
@@ -91,11 +99,15 @@ class _ResultPage extends State<ResultPage> {
                   ),
                 if (jsonRes["season"].toString() == "Movie")
                   Text("Movie", style: TextStyle(color: Color(0xffeeeeee)))
-                else if (jsonRes["Season"] != null && jsonRes["Season"] != "null" && jsonRes["season"].toString() != "Other" &&
+                else if (jsonRes["Season"] != null &&
+                    jsonRes["Season"] != "null" &&
+                    jsonRes["season"].toString() != "Other" &&
                     jsonRes["season"].toString() != "Others")
                   Text("Season: " + jsonRes["season"].toString(),
                       style: TextStyle(color: Color(0xffeeeeee))),
-                if (jsonRes["episode"] != null && jsonRes["episode"] != "null" && jsonRes["episode"].toString() != "")
+                if (jsonRes["episode"] != null &&
+                    jsonRes["episode"] != "null" &&
+                    jsonRes["episode"].toString() != "")
                   Text("Episode: " + jsonRes["episode"].toString(),
                       style: TextStyle(color: Color(0xffeeeeee))),
                 Text(
@@ -105,15 +117,17 @@ class _ResultPage extends State<ResultPage> {
                         (jsonRes["from"] % 60).toStringAsFixed(0) +
                         "s",
                     style: TextStyle(color: Color(0xffeeeeee))),
-                FlatButton(
+                TextButton(
                   onPressed: () => launchUrl(jsonRes["anilist"]['id'].toString()),
+                  style: TextButton.styleFrom(
+                    backgroundColor: Color(0xff222831),
+                    shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(18.0),
+                        side: BorderSide(color: Color(0xff222831))),
+                    minimumSize: Size(0, 40),
+                  ),
                   child: Text("More infos on AniLink",
                       style: TextStyle(color: Color(0xffeeeeee))),
-                  color: Color(0xff222831),
-                  height: 40,
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(18.0),
-                      side: BorderSide(color: Color(0xff222831))),
                 ),
                 Container(
                   padding: EdgeInsets.symmetric(horizontal: 100),
@@ -143,13 +157,13 @@ class _ResultPage extends State<ResultPage> {
   }
 
   String getPreviewLink() {
-    return jsonRes['video']+ "&mute";
+    return jsonRes['video'] + "&mute";
   }
 
   Future<void> launchUrl(String aniListId) async {
     String url = "https://anilist.co/anime/" + aniListId;
     if (await canLaunch(url)) {
-      launch(url);
+      await launch(url);
     } else {
       throw "Could not launch $url";
     }
@@ -157,24 +171,32 @@ class _ResultPage extends State<ResultPage> {
 
   @override
   void initState() {
-    _controller = VideoPlayerController.network(getPreviewLink());
+    super.initState();
+    final link = getPreviewLink();
+    _controller = VideoPlayerController.network(link);
     _controller.setLooping(true);
     _initializeVideoPlayerFuture = _controller.initialize();
-    super.initState();
   }
 
   @override
   void dispose() {
-    _controller.pause();
-    _controller.dispose();
+    _controller?.pause();
+    _controller?.dispose();
+    searchController?.dispose();
     super.dispose();
   }
 
   Future<void> searchSauceNao() async {
+    if (img == null) {
+      return;
+    }
     searching = true;
-    var search = await Saucenao().search(this.img);
-    searchController.reverse();
-    Navigator.push(this.context, MaterialPageRoute(builder: (context) {
+    var search = await Saucenao().search(img);
+    searchController?.reverse();
+    if (!mounted) {
+      return;
+    }
+    Navigator.push(context, MaterialPageRoute(builder: (context) {
       searching = false;
       if (search != null) {
         return SaucenaoResultPage(search);

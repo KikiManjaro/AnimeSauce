@@ -2,14 +2,14 @@ import 'package:flutter/material.dart';
 import 'package:flutter_slider_drawer/flutter_slider_drawer.dart';
 
 class MenuDrawer extends StatefulWidget {
-  GlobalKey globalKey;
+  final GlobalKey globalKey;
 
   @override
   State<StatefulWidget> createState() {
     return _MenuDrawer(globalKey);
   }
 
-  MenuDrawer(this.globalKey);
+  MenuDrawer(this.globalKey, {Key key}) : super(key: key);
 }
 
 class _MenuDrawer extends State<MenuDrawer> {
@@ -93,7 +93,6 @@ class _MenuDrawer extends State<MenuDrawer> {
     );
   }
 
-  @override
   bool isSameRouteAs(String name) {
     var route = ModalRoute.of(context);
     currentRouteName = route.settings.name;
