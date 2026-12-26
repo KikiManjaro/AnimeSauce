@@ -3,12 +3,10 @@ import 'dart:io';
 
 import 'package:anime_sauce/database.dart';
 import 'package:anime_sauce/menudrawer.dart';
-import 'package:anime_sauce/resultpage.dart';
 import 'package:anime_sauce/searchpage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_slidable/flutter_slidable.dart';
 import 'package:flutter_slider_drawer/flutter_slider_drawer.dart';
-import 'package:http/http.dart' as http;
 import 'package:path_provider/path_provider.dart';
 
 import 'anime.dart';
@@ -21,8 +19,8 @@ class Historique extends StatefulWidget {
 }
 
 class _Historique extends State<Historique> {
-  GlobalKey<SliderMenuContainerState> _key =
-      new GlobalKey<SliderMenuContainerState>();
+  final GlobalKey<SliderMenuContainerState> _key =
+      GlobalKey<SliderMenuContainerState>();
 
   @override
   Widget build(BuildContext context) {
@@ -151,35 +149,8 @@ class _Historique extends State<Historique> {
     var img = await animeToImgFile(anime);
     Navigator.pushReplacement(context, MaterialPageRoute(
       builder: (context) {
-        return new SearchPage(image: img);
+        return SearchPage(image: img);
       },
     ));
-  }
-
-  Future<bool> search(String b64) async {
-    http.Response response = await sendRequest(b64);
-    if (response.statusCode < 400) {
-      print(jsonDecode(response.body));
-      Navigator.push(
-          this.context,
-          MaterialPageRoute(
-              builder: (context) => ResultPage(
-                  jsonDecode(response.body), null)));
-      return true;
-    } else {
-      return false;
-    }
-  }
-
-  Future<http.Response> sendRequest(String b64img) {
-    return http.post(
-      'https://trace.moe/api/search',
-      headers: <String, String>{
-        'Content-Type': 'application/json; charset=UTF-8',
-      },
-      body: jsonEncode(<String, String>{
-        'image': b64img,
-      }),
-    );
   }
 }

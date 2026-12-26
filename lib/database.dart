@@ -13,7 +13,6 @@ class DBProvider {
   Future<Database> get database async {
     if (_database != null) return _database;
     _database = await initDb();
-    await createTableAnime();
     return _database;
   }
 
@@ -23,17 +22,16 @@ class DBProvider {
       join(await getDatabasesPath(), 'anime_sauce_history.db'),
       onCreate: (db, version) {
         return db.execute(
-          "CREATE TABLE anime (img TEXT, name TEXT)",
+          "CREATE TABLE IF NOT EXISTS anime (img TEXT, name TEXT)",
+        );
+      },
+      onOpen: (db) async {
+        await db.execute(
+          "CREATE TABLE IF NOT EXISTS anime (img TEXT, name TEXT)",
         );
       },
       version: 1,
     );
-  }
-
-  Future<void> createTableAnime() async {
-    final Database db = await database;
-    await db
-        .execute("CREATE TABLE IF NOT EXISTS anime (String img, name TEXT)");
   }
 
   Future<void> insertAnime(Anime anime) async {
@@ -49,23 +47,17 @@ class DBProvider {
     final Database db = await database;
 
     final List<Map<String, dynamic>> maps =
-        await db.rawQuery("select rowid, img, name from anime");
+        await db.query('anime', columns: ['rowid', 'img', 'name']);
 
-    return List.generate(maps.length, (i) {
-      Anime anime = Anime(
-        maps[i]['img'],
-        maps[i]['name'],
-      );
-      anime.id = maps[i]["rowid"];
-      return anime;
-    });
+    return maps.map((map) => Anime.fromMap(map)).toList();
   }
 
   Future<void> removeAnimeById(int id) async {
     final Database db = await database;
     await db.delete(
       'anime',
-      where: "rowid = " + id.toString(),
+      where: 'rowid = ?',
+      whereArgs: [id],
     );
   }
 }

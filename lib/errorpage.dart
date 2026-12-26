@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:lottie/lottie.dart';
 
-Map jsonRes;
-
 class ErrorPage extends StatefulWidget {
   @override
   State<StatefulWidget> createState() {

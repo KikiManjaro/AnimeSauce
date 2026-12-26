@@ -78,7 +78,7 @@ class _Intro extends State<Intro> {
                 },
                 showSkipButton: true,
                 fullTransition: 200,
-                pageButtonTextStyles: new TextStyle(
+                pageButtonTextStyles: TextStyle(
                   color: Colors.white,
                   fontSize: 18.0,
                 ),
